@@ -17,7 +17,7 @@
     "baseUrl": ".",
     "paths": {
       "@/*": [
-        "./src/*"
+        "./frontend/*"
       ],
       "@contracts/*": [
         "./contracts/*"
@@ -40,6 +40,6 @@
     "noUncheckedSideEffectImports": true
   },
   "include": [
-    "src"
+    "frontend"
   ]
 }

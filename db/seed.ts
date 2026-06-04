@@ -1,4 +1,4 @@
-import { getDb } from "../api/_server/queries/connection.js";
+import { getDb } from "../backend/queries/connection.js";
 import bcrypt from "bcryptjs";
 
 async function seed() {
