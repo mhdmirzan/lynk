@@ -1,6 +1,6 @@
 import type { User, InsertUser } from "@db/schema";
-import { getDb } from "./connection";
-import { env } from "../lib/env";
+import { getDb } from "./connection.js";
+import { env } from "../lib/env.js";
 
 function mapUser(doc: any): User | undefined {
   if (!doc) return undefined;

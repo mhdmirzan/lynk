@@ -1,6 +1,6 @@
 import { SignJWT, jwtVerify } from "jose";
 import { ObjectId } from "mongodb";
-import { getDb } from "./queries/connection";
+import { getDb } from "./queries/connection.js";
 import type { User } from "@db/schema";
 
 const SECRET_KEY = new TextEncoder().encode(

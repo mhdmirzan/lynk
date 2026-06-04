@@ -1,5 +1,5 @@
-import { createRouter, publicQuery } from "./middleware";
-import { getDb } from "./queries/connection";
+import { createRouter, publicQuery } from "./middleware.js";
+import { getDb } from "./queries/connection.js";
 import bcrypt from "bcryptjs";
 
 const avatarMap: Record<string, string> = {

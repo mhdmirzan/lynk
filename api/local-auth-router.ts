@@ -1,8 +1,8 @@
 import { z } from "zod";
 import bcrypt from "bcryptjs";
-import { createRouter, publicQuery } from "./middleware";
-import { getDb } from "./queries/connection";
-import { createLocalToken } from "./local-auth";
+import { createRouter, publicQuery } from "./middleware.js";
+import { getDb } from "./queries/connection.js";
+import { createLocalToken } from "./local-auth.js";
 
 export const localAuthRouter = createRouter({
   signup: publicQuery

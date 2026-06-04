@@ -1,5 +1,5 @@
 import { MongoClient, Db } from "mongodb";
-import { env } from "../lib/env";
+import { env } from "../lib/env.js";
 
 let client: MongoClient;
 let dbInstance: Db;
