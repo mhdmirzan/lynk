@@ -1,4 +1,4 @@
-import type { User, InsertUser } from "../../db/schema.js";
+import type { User, InsertUser } from "../db/schema.js";
 import { getDb } from "./connection.js";
 import { env } from "../lib/env.js";
 

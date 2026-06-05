@@ -1,6 +1,8 @@
-import { createRouter, publicQuery } from "./middleware.js";
-import { getDb } from "./queries/connection.js";
+import { Router } from "express";
 import bcrypt from "bcryptjs";
+import { getDb } from "./queries/connection.js";
+
+export const seedRouter = Router();
 
 const avatarMap: Record<string, string> = {
   "Demo User": "/avatars/dilshan.jpg",
@@ -12,14 +14,14 @@ const avatarMap: Record<string, string> = {
   "Malith Fernando": "/avatars/malith.jpg",
 };
 
-export const seedRouter = createRouter({
-  run: publicQuery.mutation(async () => {
+seedRouter.post("/run", async (req, res) => {
+  try {
     const db = getDb();
 
     // Check if already seeded
     const existing = await db.collection("users").findOne({ email: "demo@vlink.lk" });
     if (existing) {
-      return { success: true, message: "Already seeded" };
+      return res.json({ success: true, message: "Already seeded" });
     }
 
     // Delete existing records
@@ -126,6 +128,8 @@ export const seedRouter = createRouter({
       });
     }
 
-    return { success: true, message: `Seeded ${sampleProfiles.length} profiles` };
-  }),
+    return res.json({ success: true, message: `Seeded ${sampleProfiles.length} profiles` });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message || "Internal server error" });
+  }
 });

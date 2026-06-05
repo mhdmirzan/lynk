@@ -1,23 +1,24 @@
-import devServer from "@hono/vite-dev-server"
 import path from "path"
-const __dirname = import.meta.dirname
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 
+const __dirname = import.meta.dirname
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [
-    devServer({ entry: "backend/boot.ts", exclude: [/^\/(?!api\/).*$/] }),
-    react()],
+  plugins: [react()],
   server: {
-    port: 3000,
+    port: 5173,
+    proxy: {
+      "/api": {
+        target: "http://localhost:3000",
+        changeOrigin: true,
+      },
+    },
   },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./frontend"),
-      "@contracts": path.resolve(__dirname, "./contracts"),
-      "@db": path.resolve(__dirname, "./db"),
-      "db": path.resolve(__dirname, "./db"),
     },
   },
   envDir: path.resolve(__dirname),

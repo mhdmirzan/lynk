@@ -1,42 +1,51 @@
-import { ErrorMessages } from "../contracts/constants.js";
-import { initTRPC, TRPCError } from "@trpc/server";
-import superjson from "superjson";
-import type { TrpcContext } from "./context.js";
+import type { Request, Response, NextFunction } from "express";
+import { authenticateRequest } from "./kimi/auth.js";
+import { verifyLocalToken } from "./local-auth.js";
+import { ErrorMessages } from "./contracts/constants.js";
 
-const t = initTRPC.context<TrpcContext>().create({
-  transformer: superjson,
-});
-
-export const createRouter = t.router;
-export const publicQuery = t.procedure;
-
-const requireAuth = t.middleware(async (opts) => {
-  const { ctx, next } = opts;
-
-  if (!ctx.user) {
-    throw new TRPCError({
-      code: "UNAUTHORIZED",
-      message: ErrorMessages.unauthenticated,
-    });
-  }
-
-  return next({ ctx: { ...ctx, user: ctx.user } });
-});
-
-function requireRole(role: string) {
-  return t.middleware(async (opts) => {
-    const { ctx, next } = opts;
-
-    if (!ctx.user || ctx.user.role !== role) {
-      throw new TRPCError({
-        code: "FORBIDDEN",
-        message: ErrorMessages.insufficientRole,
-      });
-    }
-
-    return next({ ctx: { ...ctx, user: ctx.user } });
-  });
+export interface AuthenticatedRequest extends Request {
+  user?: any;
 }
 
-export const authedQuery = t.procedure.use(requireAuth);
-export const adminQuery = authedQuery.use(requireRole("admin"));
+export async function authMiddleware(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  // Try OAuth session cookie first
+  try {
+    const user = await authenticateRequest(req);
+    if (user) {
+      req.user = user;
+      return next();
+    }
+  } catch (err) {
+    // Session cookie failed
+  }
+
+  // Try x-auth-token header
+  const token = req.headers["x-auth-token"] as string;
+  if (token) {
+    try {
+      const user = await verifyLocalToken(token);
+      if (user) {
+        req.user = user;
+        return next();
+      }
+    } catch (err) {
+      // Local token failed
+    }
+  }
+
+  next();
+}
+
+export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  if (!req.user) {
+    return res.status(401).json({ error: ErrorMessages.unauthenticated });
+  }
+  next();
+}
+
+export function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  if (!req.user || req.user.role !== "admin") {
+    return res.status(403).json({ error: ErrorMessages.insufficientRole });
+  }
+  next();
+}

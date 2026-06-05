@@ -15,10 +15,10 @@
     "noFallthroughCasesInSwitch": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"],
-      "@contracts/*": ["./contracts/*"],
-      "@db/*": ["./db/*"]
+      "@/*": ["./backend/*"],
+      "@contracts/*": ["./backend/contracts/*"],
+      "@db/*": ["./backend/db/*"]
     }
   },
-  "include": ["api", "backend", "contracts", "db"]
+  "include": ["api", "backend"]
 }

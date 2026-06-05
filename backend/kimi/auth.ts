@@ -1,11 +1,9 @@
-import type { Context } from "hono";
-import { setCookie } from "hono/cookie";
+import type { Request, Response } from "express";
 import * as jose from "jose";
 import * as cookie from "cookie";
 import { env } from "../lib/env.js";
-import { getSessionCookieOptions } from "../lib/cookies.js";
-import { Session } from "../../contracts/constants.js";
-import { Errors } from "../../contracts/errors.js";
+import { Session } from "../contracts/constants.js";
+import { Errors } from "../contracts/errors.js";
 import { signSessionToken, verifySessionToken } from "./session.js";
 import { users as kimiUsers } from "./platform.js";
 import { findUserByUnionId, upsertUser } from "../queries/users.js";
@@ -62,9 +60,17 @@ async function verifyAccessToken(
   return { userId, clientId };
 }
 
-export async function authenticateRequest(headers: Headers) {
-  const cookies = cookie.parse(headers.get("cookie") || "");
-  const token = cookies[Session.cookieName];
+export async function authenticateRequest(req: Request) {
+  let token: string | undefined;
+  if (req.cookies) {
+    token = req.cookies[Session.cookieName];
+  }
+  if (!token && req.headers) {
+    const rawCookie = (req.headers.cookie || "") as string;
+    const cookies = cookie.parse(rawCookie);
+    token = cookies[Session.cookieName];
+  }
+
   if (!token) {
     console.warn("[auth] No session cookie found in request.");
     throw Errors.forbidden("Invalid authentication token.");
@@ -81,24 +87,21 @@ export async function authenticateRequest(headers: Headers) {
 }
 
 export function createOAuthCallbackHandler() {
-  return async (c: Context) => {
-    const code = c.req.query("code");
-    const state = c.req.query("state");
-    const error = c.req.query("error");
-    const errorDescription = c.req.query("error_description");
+  return async (req: Request, res: Response) => {
+    const code = req.query.code as string;
+    const state = req.query.state as string;
+    const error = req.query.error as string;
+    const errorDescription = req.query.error_description as string;
 
     if (error) {
       if (error === "access_denied") {
-        return c.redirect("/", 302);
+        return res.redirect("/");
       }
-      return c.json(
-        { error, error_description: errorDescription },
-        400,
-      );
+      return res.status(400).json({ error, error_description: errorDescription });
     }
 
     if (!code || !state) {
-      return c.json({ error: "code and state are required" }, 400);
+      return res.status(400).json({ error: "code and state are required" });
     }
 
     try {
@@ -122,16 +125,19 @@ export function createOAuthCallbackHandler() {
         clientId: env.appId,
       });
 
-      const cookieOpts = getSessionCookieOptions(c.req.raw.headers);
-      setCookie(c, Session.cookieName, token, {
-        ...cookieOpts,
-        maxAge: Session.maxAgeMs / 1000,
+      const localhost = req.hostname === "localhost" || req.hostname === "127.0.0.1";
+      res.cookie(Session.cookieName, token, {
+        httpOnly: true,
+        path: "/",
+        sameSite: localhost ? "lax" : "none",
+        secure: !localhost,
+        maxAge: Session.maxAgeMs,
       });
 
-      return c.redirect("/", 302);
+      return res.redirect("/");
     } catch (error) {
       console.error("[OAuth] Callback failed", error);
-      return c.json({ error: "OAuth callback failed" }, 500);
+      return res.status(500).json({ error: "OAuth callback failed" });
     }
   };
 }
